@@ -57,6 +57,11 @@ def run_trial(
         "block_idx": int(block_idx or 0),
     }
     data: dict[str, Any] = {
+        "subject_id": settings.subject_id,
+        "run_mode": settings.run_mode,
+        "synthetic_fixture": settings.run_mode != "human",
+        "schedule_seed": settings.block_seed[int(block_idx or 0)],
+        "orientation_reference": "clockwise_from_vertical",
         "trial_id": trial_id,
         "block_id": block_name,
         "block_idx": int(block_idx or 0),
@@ -70,8 +75,14 @@ def run_trial(
         red_orientation_deg=spec.red_orientation_deg,
         cyan_orientation_deg=spec.cyan_orientation_deg,
     )
+    alignment_stim = stim_bank.rebuild(
+        "anaglyph_rivalry",
+        red_orientation_deg=spec.red_orientation_deg,
+        cyan_orientation_deg=spec.cyan_orientation_deg,
+        contrast=float(settings.alignment_contrast),
+    )
     alignment_duration = float(settings.alignment_duration)
-    alignment = StimUnit("alignment_fixation", win, kb, runtime=trigger_runtime).add_stim(rivalry_stim)
+    alignment = StimUnit("alignment_fixation", win, kb, runtime=trigger_runtime).add_stim(alignment_stim)
     _set_context(
         alignment,
         trial_id=trial_id,

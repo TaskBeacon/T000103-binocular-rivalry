@@ -40,7 +40,7 @@ Before the first block, the participant sees: (1) hardware and response instruct
    - Stimuli shown: spatially superimposed red and cyan sinusoidal gratings at opposing orientations, inside a circular aperture, plus the achromatic fusion frame and fixation target
    - Duration: fixed 120 s
    - Valid keys: `f` (left-tilted percept), `j` (right-tilted percept), `space` (mixed/patchwork percept)
-   - Response behavior: every non-repeat keydown is retained with its time from rivalry onset; the display does not terminate on response
+   - Response behavior: report the current state at the step from 0.20 to 0.80 contrast and each subsequent change. Every valid keydown is retained with its time from report onset. The display does not terminate on response.
    - Timeout behavior: the fixed window closes normally; zero reports are retained as `no_report`
    - Next state: `iti`
 3. `iti`
@@ -70,7 +70,7 @@ Before the first block, the participant sees: (1) hardware and response instruct
 
 - Response mapping: `f = left_tilt`, `j = right_tilt`, `space = mixed`.
 - Response key source: `task.report_keys` in config.
-- Missing-response policy: retain the trial with an empty report sequence and `outcome = no_report`; do not impute a percept.
+- Missing-response policy: retain the trial with an empty report sequence and `outcome = no_report`. Fractions and duration medians require at least one complete interval. Raw stage data remain available for checks against valid key/time pairs in the half-open report window.
 - Correctness logic: not applicable because perceptual report has no externally correct answer.
 - Reward/penalty updates: none.
 - Running metrics: report count, unique-state transition count, alternation rate per minute, median left/right dominance duration, and predominance fractions. Consecutive duplicate reports are preserved raw but collapsed for derived intervals.
@@ -80,7 +80,7 @@ Before the first block, the participant sees: (1) hardware and response instruct
 
 - Screen name: `alignment_check`
   - Stimulus IDs shown together: `alignment_red_marker`, `alignment_cyan_marker`, `fusion_frame`, `fixation`, `alignment_text`
-  - Layout anchors: red marker at `[-4, 0]`, cyan marker at `[4, 0]`, centered fusion frame and fixation, text below at `[0, -6]`
+  - Layout anchors: red marker at `[-2.4, 0]`, cyan marker at `[2.4, 0]`, centered fusion frame and fixation, human instructions below at `[0, -7]`
   - Size/spacing: markers at least 4 deg apart; text height 0.55 deg and wrap width 24 deg
   - Readability/overlap checks: markers remain inside the central 12-deg region; instruction text stays below the frame
   - Rationale: verifies that both color channels are visible through the intended filters before data collection.
@@ -119,6 +119,8 @@ Before the first block, the participant sees: (1) hardware and response instruct
 - Legacy/backward-compatibility fallback logic required: no.
 
 ## 8. Inference Log
+
+- The [Naber et al. methods](https://doi.org/10.1371/journal.pone.0020910) specify opposing angles and spatial frequency. This task uses signed clockwise tilt from vertical as specified in section 3. The 0.20 alignment contrast is a local design choice that makes the start of the constant report period visible. Prior sessions used a horizontal reference and identical alignment/report contrast. Keep the versions distinct.
 
 - Decision: use red-cyan anaglyph presentation as the default hardware path.
   - Why inference was required: cited protocols primarily used mirror stereoscopes or dual displays, while the requested task must be deployable with red-blue/red-cyan glasses or another dichoptic method.

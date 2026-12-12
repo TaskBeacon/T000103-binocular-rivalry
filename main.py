@@ -23,6 +23,7 @@ from psyflow import (
 )
 
 from src import register_binocular_stimuli, run_trial, summarize_trials
+from src.utils import validate_profile
 
 
 MODES = ("human", "qa", "sim")
@@ -36,6 +37,7 @@ DEFAULT_CONFIG_BY_MODE = {
 def run(options) -> None:
     task_root = Path(__file__).resolve().parent
     config = load_config(str(options.config_path))
+    validate_profile(config["raw"], options.mode)
     output_dir, scope, context = None, nullcontext(), None
     if options.mode in ("qa", "sim"):
         context = context_from_config(task_dir=task_root, config=config, mode=options.mode)
@@ -51,13 +53,13 @@ def run(options) -> None:
 
         settings = TaskSettings.from_dict(config["task_config"])
         settings.add_subinfo(subject)
+        settings.run_mode = options.mode
         if output_dir is not None:
             settings.save_path = str(output_dir)
-        if options.mode == "qa" and output_dir is not None:
             output_dir.mkdir(parents=True, exist_ok=True)
-            settings.res_file = str(output_dir / "qa_trace.csv")
-            settings.log_file = str(output_dir / "qa_psychopy.log")
-            settings.json_file = str(output_dir / "qa_settings.json")
+            settings.res_file = str(output_dir / f"{options.mode}_trace.csv")
+            settings.log_file = str(output_dir / f"{options.mode}_psychopy.log")
+            settings.json_file = str(output_dir / f"{options.mode}_settings.json")
 
         settings.triggers = config["trigger_config"]
         trigger_runtime = initialize_triggers(mock=True) if options.mode in ("qa", "sim") else initialize_triggers(config)
@@ -69,10 +71,10 @@ def run(options) -> None:
         reset_trial_counter()
 
         trigger_runtime.send(settings.triggers.get("experiment_start"))
-        trigger_runtime.send(settings.triggers.get("instruction"))
+        win.callOnFlip(trigger_runtime.send, settings.triggers.get("instruction"))
         StimUnit("instruction", win, kb, runtime=trigger_runtime).add_stim(stim_bank.get("instruction")).wait_and_continue()
 
-        trigger_runtime.send(settings.triggers.get("alignment_check"))
+        win.callOnFlip(trigger_runtime.send, settings.triggers.get("alignment_check"))
         StimUnit("alignment_check", win, kb, runtime=trigger_runtime).add_stim(
             stim_bank.get("alignment_check"), stim_bank.get("alignment_text")
         ).wait_and_continue()
@@ -152,6 +154,7 @@ def run(options) -> None:
                 ).wait_and_continue()
 
         summary = summarize_trials(all_rows)
+        pd.DataFrame(all_rows).to_csv(settings.res_file, index=False)
         StimUnit("good_bye", win, kb, runtime=trigger_runtime).add_stim(
             stim_bank.get_and_format(
                 "good_bye",
@@ -161,7 +164,6 @@ def run(options) -> None:
         ).wait_and_continue(terminate=True)
         trigger_runtime.send(settings.triggers.get("experiment_end"))
 
-        pd.DataFrame(all_rows).to_csv(settings.res_file, index=False)
         trigger_runtime.close()
         core.quit()
 

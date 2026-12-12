@@ -17,12 +17,13 @@ task:
   seed_mode: same_across_sub
   overall_seed: 103103
   delta: 0.0
+  alignment_contrast: 0.20
   rivalry_stimulus: {aperture_diameter_deg: 8.0, spatial_frequency_cpd: 2.0, left_orientation_deg: -60.0, right_orientation_deg: 60.0, contrast: 0.80, red_gain: 1.0, cyan_gain: 1.0, texture_resolution: 256, fusion_frame_span_deg: 10.0, fusion_frame_width_deg: 0.35, fixation_diameter_deg: 0.25}
   phase_order: [instruction, alignment_check, practice_rivalry, alignment_fixation, rivalry_report, iti, block_break, good_bye]
 timing: {alignment_duration: 0.5, practice_duration: 1.0, rivalry_duration: 2.0, iti_duration: 0.25}
 stimuli:
   instruction: {type: text, font: SimHei, text: "双眼竞争模拟：按空格键继续。", color: white, height: 0.68, wrapWidth: 24, pos: [0, 0]}
-  alignment_text: {type: text, font: SimHei, text: "眼镜与对准检查。\n\n按空格键继续。", color: white, height: 0.62, wrapWidth: 22, pos: [0, -6.0]}
+  alignment_text: {type: text, font: SimHei, text: "眼镜与对准检查。\n\n按空格键继续。", color: white, height: 0.62, wrapWidth: 22, pos: [0, -7.0]}
   practice_text: {type: text, font: SimHei, text: "练习。按空格键开始。", color: white, height: 0.68, wrapWidth: 22, pos: [0, 0]}
   fixation: {type: text, font: SimHei, text: "+", color: white, height: 0.42, pos: [0, 0]}
   block_break: {type: text, font: SimHei, text: "第 {block_number}/{total_blocks} 区组完成。记录 {report_count} 次报告，交替率 {alternation_rate:.2f} 次/分钟。\n\n按空格键继续。", color: white, height: 0.64, wrapWidth: 24, pos: [0, 0]}
@@ -41,8 +42,8 @@ sim:
   policy: warn
   default_rt_s: 0.05
   clamp_rt: false
-  enable_scaling: true
-  timing_scale: 0.10
+  enable_scaling: false
+  timing_scale: 1.0
   min_frames: 1
   responder:
     type: scripted

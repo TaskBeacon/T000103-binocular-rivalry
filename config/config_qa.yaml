@@ -18,12 +18,13 @@ task:
   seed_mode: same_within_sub
   overall_seed: 103103
   delta: 0.0
+  alignment_contrast: 0.20
   rivalry_stimulus: {aperture_diameter_deg: 8.0, spatial_frequency_cpd: 2.0, left_orientation_deg: -60.0, right_orientation_deg: 60.0, contrast: 0.80, red_gain: 1.0, cyan_gain: 1.0, texture_resolution: 256, fusion_frame_span_deg: 10.0, fusion_frame_width_deg: 0.35, fixation_diameter_deg: 0.25}
   phase_order: [instruction, alignment_check, practice_rivalry, alignment_fixation, rivalry_report, iti, block_break, good_bye]
 timing: {alignment_duration: 0.5, practice_duration: 1.0, rivalry_duration: 2.0, iti_duration: 0.25}
 stimuli:
   instruction: {type: text, font: SimHei, text: "双眼竞争 QA：佩戴红左、青右滤色眼镜。知觉改变时按 F（左倾）、J（右倾）或空格（混合）。\n\n按空格键继续。", color: white, height: 0.68, wrapWidth: 24, pos: [0, 0]}
-  alignment_text: {type: text, font: SimHei, text: "确认中央框架与红、青标记均清晰。\n\n按空格键进入练习。", color: white, height: 0.62, wrapWidth: 22, pos: [0, -6.0]}
+  alignment_text: {type: text, font: SimHei, text: "确认中央框架与红、青标记均清晰。\n\n按空格键进入练习。", color: white, height: 0.62, wrapWidth: 22, pos: [0, -7.0]}
   practice_text: {type: text, font: SimHei, text: "练习：知觉改变时按 F、J 或空格。\n按空格键开始。", color: white, height: 0.68, wrapWidth: 22, pos: [0, 0]}
   fixation: {type: text, font: SimHei, text: "+", color: white, height: 0.42, pos: [0, 0]}
   block_break: {type: text, font: SimHei, text: "第 {block_number}/{total_blocks} 区组完成。记录 {report_count} 次报告，交替率 {alternation_rate:.2f} 次/分钟。\n\n按空格键继续。", color: white, height: 0.64, wrapWidth: 24, pos: [0, 0]}
@@ -35,13 +36,13 @@ triggers:
   timing: {post_delay_s: 0.001}
 qa:
   output_dir: outputs/qa
-  enable_scaling: true
-  timing_scale: 0.10
+  enable_scaling: false
+  timing_scale: 1.0
   min_frames: 1
   strict: false
   max_wait_s: 30.0
   acceptance_criteria:
-    required_columns: [trial_id, block_id, condition, report_count, report_sequence_json, response_times_json, alternation_count, alternation_rate_per_min, outcome]
+    required_columns: [subject_id, run_mode, synthetic_fixture, schedule_seed, orientation_reference, excluded_report_count, trial_id, block_id, condition, report_count, report_sequence_json, response_times_json, alternation_count, alternation_rate_per_min, outcome]
     expected_trial_count: 2
     allowed_keys: [f, j, space]
     triggers_required: true

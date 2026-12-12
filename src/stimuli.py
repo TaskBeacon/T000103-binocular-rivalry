@@ -4,6 +4,7 @@ import math
 from typing import Any
 
 import numpy as np
+from PIL import Image
 from psychopy import visual
 from psychopy.visual.basevisual import BaseVisualStim
 
@@ -17,10 +18,22 @@ def _grating_channel(
     contrast: float,
     gain: float,
 ) -> np.ndarray:
-    normal_angle = math.radians(float(orientation_deg) + 90.0)
+    # Signed tilt is measured clockwise from vertical. The sinusoid varies
+    # across the stripes, along the normal in Cartesian (up-positive) axes.
+    normal_angle = math.radians(-float(orientation_deg))
     axis = x_grid * math.cos(normal_angle) + y_grid * math.sin(normal_angle)
     wave = 0.5 + 0.5 * float(contrast) * np.sin(2.0 * math.pi * float(spatial_frequency_cpd) * axis)
     return np.clip(wave * float(gain), 0.0, 1.0)
+
+
+def _rgb_texture(red: np.ndarray, cyan: np.ndarray, mask: np.ndarray) -> Image.Image:
+    """Encode unipolar intensities as RGB bytes in top-down raster order."""
+    rgb = np.zeros((*mask.shape, 3), dtype=np.uint8)
+    rgb[..., 0][mask] = np.rint(255 * red[mask])
+    rgb[..., 1][mask] = np.rint(255 * cyan[mask])
+    rgb[..., 2] = rgb[..., 1]
+    # Task coordinates increase up the screen. PIL row zero is the top.
+    return Image.fromarray(np.ascontiguousarray(rgb[::-1]))
 
 
 class AnaglyphRivalryStim(BaseVisualStim):
@@ -45,7 +58,7 @@ class AnaglyphRivalryStim(BaseVisualStim):
         super().__init__(win, units="deg", name="anaglyph_rivalry", autoLog=False)
         diameter = float(aperture_diameter_deg)
         resolution = max(128, int(texture_resolution))
-        coords = np.linspace(-diameter / 2.0, diameter / 2.0, resolution)
+        coords = ((np.arange(resolution) + 0.5) / resolution - 0.5) * diameter
         x_grid, y_grid = np.meshgrid(coords, coords)
         red = _grating_channel(
             x_grid,
@@ -64,10 +77,7 @@ class AnaglyphRivalryStim(BaseVisualStim):
             gain=cyan_gain,
         )
         circular_mask = (x_grid**2 + y_grid**2) <= (diameter / 2.0) ** 2
-        image = np.full((resolution, resolution, 3), -1.0, dtype=np.float32)
-        image[..., 0][circular_mask] = -1.0 + 2.0 * red[circular_mask]
-        image[..., 1][circular_mask] = -1.0 + 2.0 * cyan[circular_mask]
-        image[..., 2][circular_mask] = -1.0 + 2.0 * cyan[circular_mask]
+        image = _rgb_texture(red, cyan, circular_mask)
         self.image = visual.ImageStim(
             win,
             image=image,

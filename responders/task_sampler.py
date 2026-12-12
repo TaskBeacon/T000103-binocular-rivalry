@@ -13,6 +13,7 @@ class TaskSamplerResponder:
     right_key: str = "j"
     mixed_key: str = "space"
     rt_s: float = 0.05
+    omit_even_trials: bool = False
 
     def __post_init__(self) -> None:
         self._rng: Any = None
@@ -42,6 +43,8 @@ class TaskSamplerResponder:
         if stage == "rivalry_report":
             raw_trial_id = getattr(obs, "trial_id", 0)
             trial_id = int(raw_trial_id) if str(raw_trial_id).isdigit() else 0
+            if self.omit_even_trials and trial_id % 2 == 0:
+                return Action(key=None, rt_s=None, meta={"source": "binocular_rivalry_sampler", "state": "no_report"})
             preferred = self.left_key if trial_id % 2 else self.right_key
             key = preferred if preferred in keys else keys[0]
             return Action(key=key, rt_s=float(self.rt_s), meta={"source": "binocular_rivalry_sampler", "state": "dominant"})

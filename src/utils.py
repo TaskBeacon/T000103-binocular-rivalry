@@ -1,9 +1,31 @@
 from __future__ import annotations
 
 import json
+import math
 import statistics
 from dataclasses import dataclass
 from typing import Any, Iterable
+
+
+def validate_profile(raw: dict, mode: str) -> None:
+    profiles = {key for key in ("qa", "sim") if key in raw}
+    if mode not in ("human", "qa", "sim") or profiles != (set() if mode == "human" else {mode}):
+        raise ValueError("The rivalry profile does not match the selected mode")
+    task = raw["task"]
+    blocks = 2 if mode == "human" else 1
+    labels = ["red_left_cyan_right", "red_right_cyan_left"]
+    if (task["total_blocks"], task["trial_per_block"], task["total_trials"]) != (blocks, 2, blocks * 2):
+        raise ValueError("Unexpected rivalry block size")
+    if task["conditions"] != labels or task["condition_weights"] != dict.fromkeys(labels, 1):
+        raise ValueError("Each block must present both orientation mappings once")
+    if task["report_keys"] != {"left_tilt": "f", "right_tilt": "j", "mixed": "space"}:
+        raise ValueError("Report keys must agree with the instructions")
+    if not 0 < task["alignment_contrast"] < task["rivalry_stimulus"]["contrast"] <= 1:
+        raise ValueError("Alignment must precede a visible increase in grating contrast")
+    if mode == "human" and raw["timing"] != dict(
+        alignment_duration=2, practice_duration=12, rivalry_duration=120, iti_duration=2
+    ):
+        raise ValueError("Unexpected human rivalry timing")
 
 
 @dataclass(frozen=True)
@@ -37,7 +59,7 @@ def _paired_reports(
             time_s = float(raw_time)
         except (TypeError, ValueError):
             continue
-        if time_s < 0:
+        if not math.isfinite(time_s) or time_s < 0 or isinstance(raw_time, bool):
             continue
         paired.append((state, time_s))
     paired.sort(key=lambda item: item[1])
@@ -63,8 +85,15 @@ def summarize_report_sequence(
     key_to_state: dict[str, str],
     trial_duration_s: float,
 ) -> dict[str, Any]:
-    raw_keys = [str(value) for value in responses]
-    raw_times = [float(value) for value in response_times]
+    if not math.isfinite(trial_duration_s) or trial_duration_s <= 0:
+        raise ValueError("Report window must be finite and positive")
+    keys, times = list(responses), list(response_times)
+    # Keep every valid event, including repeated states. The original event
+    # arrays remain in the StimUnit columns for inspection of excluded pairs.
+    paired = [(s, t) for s, t in _paired_reports(keys, times, key_to_state) if t < trial_duration_s]
+    state_to_key = {state: key for key, state in key_to_state.items()}
+    raw_keys = [state_to_key[s] for s, _ in paired]
+    raw_times = [t for _, t in paired]
     cleaned = clean_report_sequence(raw_keys, raw_times, key_to_state)
     intervals = [
         {"state": state, "onset_s": onset, "offset_s": next_onset, "duration_s": next_onset - onset}
@@ -88,7 +117,7 @@ def summarize_report_sequence(
     analyzable_time = sum(item["duration_s"] for item in intervals)
     state_time = {state: sum(values) for state, values in durations.items()}
     predominance = {
-        state: (value / analyzable_time if analyzable_time > 0 else 0.0)
+        state: (value / analyzable_time if analyzable_time > 0 else None)
         for state, value in state_time.items()
     }
     medians = {
@@ -98,6 +127,7 @@ def summarize_report_sequence(
     duration_minutes = max(float(trial_duration_s), 0.0) / 60.0
     return {
         "report_count": len(raw_keys),
+        "excluded_report_count": max(len(keys), len(times)) - len(raw_keys),
         "unique_state_count": len(cleaned),
         "report_sequence_json": json.dumps(raw_keys, ensure_ascii=False),
         "response_times_json": json.dumps(raw_times, ensure_ascii=False),
